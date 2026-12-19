@@ -98,7 +98,8 @@ public final class Settings {
         return Boolean.TRUE.equals(add.invoke(container,row));
     }
     private static void show(Activity a){if(a.isFinishing()||a.isDestroyed())return; int chosen=Width.selected(a);
-        String[] items={"パッチ指定（"+Width.buildFactor()+"倍）","2倍","3倍","4倍"};int[] values={0,2,3,4};
-        new AlertDialog.Builder(a).setTitle("左帯の太さ（再起動後に反映）").setSingleChoiceItems(items,chosen==0?0:chosen-1,(d,i)->{Width.save(a,values[i]);d.dismiss();}).setNegativeButton(android.R.string.cancel,null).show();
+        String[] items={"パッチ指定（"+Width.label(Width.buildFactor())+"）","1.5倍","2倍","3倍","4倍"};int[] values={0,15,20,30,40};
+        int checked=0;for(int i=0;i<values.length;i++)if(values[i]==chosen)checked=i;
+        new AlertDialog.Builder(a).setTitle("左帯の太さ（再起動後に反映）").setSingleChoiceItems(items,checked,(d,i)->{Width.save(a,values[i]);d.dismiss();}).setNegativeButton(android.R.string.cancel,null).show();
     }
 }
