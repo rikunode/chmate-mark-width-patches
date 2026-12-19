@@ -6,7 +6,7 @@ import java.lang.reflect.Field;
 /**
  * Scales the marker width and shifts row content right by the added width,
  * so the thicker band never covers the response text. Factors are in tenths
- * (15 = 1.5x) so the default can be half of the previous 3x.
+ * (15 = 1.5x); the app setting accepts any tenth from 1.0x to 4.0x.
  */
 public final class Width {
     private Width() {}
@@ -24,7 +24,7 @@ public final class Width {
     static int selected(Context c) { try { int n = get(c).getInt(KEY, 0); return valid(n) ? n : 0; } catch (RuntimeException e) { return 0; } }
     static int buildFactor() { return buildFactor; }
     static String label(int tenths) { return tenths % 10 == 0 ? (tenths / 10) + "倍" : (tenths / 10) + "." + (tenths % 10) + "倍"; }
-    private static boolean valid(int n) { return n == 15 || n == 20 || n == 30 || n == 40; }
+    private static boolean valid(int n) { return n >= 10 && n <= 40; }
     static int calculate(int original, int selected, int fallback) {
         int n = valid(selected) ? selected : valid(fallback) ? fallback : 15;
         if (original <= 0 || original > Integer.MAX_VALUE / n) return original;

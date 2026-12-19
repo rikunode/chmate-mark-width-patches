@@ -7,6 +7,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.Toast;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.util.*;
@@ -97,9 +105,54 @@ public final class Settings {
         clicked.invoke(row,listener); Method add=group.getDeclaredMethod(adder(),pref);add.setAccessible(true);
         return Boolean.TRUE.equals(add.invoke(container,row));
     }
-    private static void show(Activity a){if(a.isFinishing()||a.isDestroyed())return; int chosen=Width.selected(a);
-        String[] items={"パッチ指定（"+Width.label(Width.buildFactor())+"）","1.5倍","2倍","3倍","4倍"};int[] values={0,15,20,30,40};
-        int checked=0;for(int i=0;i<values.length;i++)if(values[i]==chosen)checked=i;
-        new AlertDialog.Builder(a).setTitle("左帯の太さ（再起動後に反映）").setSingleChoiceItems(items,checked,(d,i)->{Width.save(a,values[i]);d.dismiss();}).setNegativeButton(android.R.string.cancel,null).show();
+    private static void show(Activity a){if(a.isFinishing()||a.isDestroyed())return;
+        int chosen=Width.selected(a); int initial=chosen==0?Width.buildFactor():chosen;
+        float density=a.getResources().getDisplayMetrics().density; int pad=Math.round(24*density);
+        LinearLayout box=new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(pad,pad/2,pad,0);
+        TextView hint=new TextView(a);
+        hint.setText("\u500d\u7387\u30921.0\u301c4.0\u306e\u7bc4\u56f2\u3067\u30010.1\u523b\u307f\u3067\u81ea\u7531\u306b\u6307\u5b9a\u3067\u304d\u307e\u3059\u3002\u73fe\u5728\u306e\u6307\u5b9a: "+(chosen==0?"\u30d1\u30c3\u30c1\u6307\u5b9a\uff08"+Width.label(Width.buildFactor())+"\uff09":Width.label(chosen)));
+        box.addView(hint);
+        LinearLayout row=new LinearLayout(a); row.setOrientation(LinearLayout.HORIZONTAL);
+        final EditText input=new EditText(a);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setText(String.valueOf(initial/10f)); input.setSelectAllOnFocus(true);
+        input.setLayoutParams(new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f));
+        row.addView(input);
+        TextView unit=new TextView(a); unit.setText("\u500d"); unit.setPadding(pad/3,0,0,0); row.addView(unit);
+        box.addView(row);
+        final SeekBar bar=new SeekBar(a); bar.setMax(30); bar.setProgress(initial-10); box.addView(bar);
+        LinearLayout presets=new LinearLayout(a); presets.setOrientation(LinearLayout.HORIZONTAL);
+        for(final int preset:new int[]{15,20,30,40}){Button b=new Button(a); b.setText(Width.label(preset));
+            b.setLayoutParams(new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f));
+            b.setOnClickListener(v->{input.setText(String.valueOf(preset/10f)); bar.setProgress(preset-10);});
+            presets.addView(b);}
+        box.addView(presets);
+        final boolean[] syncing={false};
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar sb,int progress,boolean fromUser){if(fromUser&&!syncing[0]){syncing[0]=true;input.setText(String.valueOf((progress+10)/10f));syncing[0]=false;}}
+            public void onStartTrackingTouch(SeekBar sb){}
+            public void onStopTrackingTouch(SeekBar sb){}
+        });
+        input.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(Editable e){if(syncing[0])return; try{float v=Float.parseFloat(e.toString().trim());
+                if(v>=1f&&v<=4f){syncing[0]=true;bar.setProgress(Math.round(v*10f)-10);syncing[0]=false;}}catch(NumberFormatException ignored){}}
+        });
+        final AlertDialog dialog=new AlertDialog.Builder(a)
+            .setTitle("\u5de6\u5e2f\u306e\u592a\u3055\uff08\u518d\u8d77\u52d5\u5f8c\u306b\u53cd\u6620\uff09")
+            .setView(box)
+            .setPositiveButton("\u4fdd\u5b58",null)
+            .setNeutralButton("\u30d1\u30c3\u30c1\u6307\u5b9a\u306b\u623b\u3059",(d,w)->Width.save(a,0))
+            .setNegativeButton(android.R.string.cancel,null)
+            .create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            float value; try{value=Float.parseFloat(input.getText().toString().trim().replace("\u500d",""));}
+            catch(NumberFormatException e){value=Float.NaN;}
+            if(Float.isNaN(value)||Float.isInfinite(value)||value<1f||value>4f){
+                Toast.makeText(a,"1.0\u301c4.0\u306e\u6570\u5024\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044",Toast.LENGTH_SHORT).show(); return;}
+            Width.save(a,Math.round(value*10f)); dialog.dismiss();
+        }));
+        dialog.show();
     }
 }
